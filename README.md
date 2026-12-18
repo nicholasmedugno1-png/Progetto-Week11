@@ -15,12 +15,28 @@ Applicazione web di scoperta e riproduzione musicale ispirata a Spotify, svilupp
   - Aggiunta/rimozione brani da card e liste di dettaglio.
   - Persistenza su `localStorage` (`spotify_clone_favorites_v1`).
   - Contatore dinamico (badge) nella sidebar e funzione *Svuota tutto*.
-- **Layout responsive**: sidebar adattiva su mobile/tablet/desktop, player fisso in basso e pagina di fallback `404`.
+- **Layout responsive**: sidebar adattiva su mobile/tablet/desktop, player fisso in basso e pagina di errore `404` (`MyError404`) per rotte non trovate.
 - **Elementi UI**: pulsanti **Shuffle**, **Repeat**, **Sign Up / Login** e barra categorie (`CategoryTabs`) implementati come interfaccia grafica.
 
 ## Funzionalità extra
 
 - **Player audio globale (`PlayerBar`)**: controlli **Play / Pausa**, **Brano precedente / successivo**, slider **Volume** con **Mute / Unmute** e coda contestuale (`listTrack`).
+
+## Rotte dell'applicazione
+
+Tutte le rotte sono gestite tramite **React Router** all'interno del layout condiviso `MainLayout` (Sidebar + contenuto dinamico + PlayerBar):
+
+| Percorso | Componente | Descrizione |
+| --- | --- | --- |
+| `/` | `HomePage` | Home con barra categorie (`CategoryTabs`) e sezioni tematiche in evidenza |
+| `/search?q=...` | `SearchPage` | Risultati di ricerca live filtrabili per Tutti, Brani, Artisti e Album |
+| `/artist/:id` | `ArtistPage` | Dettaglio artista con fan, link a Deezer e top tracklist |
+| `/album/:id` | `AlbumPage` | Dettaglio album con copertina, anno di uscita e tracklist completa |
+| `/favorites` | `FavoritesPage` | Elenco dei brani salvati nei preferiti (con persistenza `localStorage`) |
+| `*` | `MyError404` | Pagina di errore 404 per indirizzi non esistenti |
+
+### Gestione errore `404` (`MyError404`)
+La rotta jolly `*` intercetta qualsiasi URL che non corrisponde alle rotte definite dell'applicazione e renderizza **`MyError404`** all'interno di `MainLayout`. In questo modo l'utente resta comunque nella shell dell'app (con sidebar e player accessibili) e visualizza un messaggio chiaro con il pulsante per tornare subito alla **Home** (`/`), evitando schermate vuote o percorsi non gestiti.
 
 ## Come funziona (architettura e flusso dati)
 
