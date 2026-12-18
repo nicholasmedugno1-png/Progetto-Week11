@@ -1,16 +1,9 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Spinner } from "react-bootstrap";
 import { ArrowLeft, BoxArrowUpRight } from "react-bootstrap-icons";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { getAlbumById, type AlbumDetail } from "../api/musicApi";
-import { PlayButton } from "../components/PlayButton";
-
-function formatDuration(seconds?: number): string {
-  if (!seconds || seconds <= 0) return "";
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
+import { TrackRowList } from "../components/TrackRowList";
 
 export function AlbumPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,6 +20,7 @@ export function AlbumPage() {
       return;
     }
 
+    const albumId = id;
     let isCancelled = false;
 
     async function loadAlbum() {
@@ -34,7 +28,7 @@ export function AlbumPage() {
       setError(null);
 
       try {
-        const detail = await getAlbumById(id!);
+        const detail = await getAlbumById(albumId);
         if (!isCancelled) {
           setAlbum(detail);
         }
@@ -125,7 +119,16 @@ export function AlbumPage() {
           </h1>
 
           <div className="d-flex flex-wrap align-items-center gap-2 text-secondary small">
-            <span className="fw-semibold text-light">{album.artist}</span>
+            {album.artistId ? (
+              <Link
+                to={`/artist/${album.artistId}`}
+                className="fw-semibold text-light text-decoration-none"
+              >
+                {album.artist}
+              </Link>
+            ) : (
+              <span className="fw-semibold text-light">{album.artist}</span>
+            )}
 
             {album.artistUrl && (
               <a
@@ -153,50 +156,11 @@ export function AlbumPage() {
       </header>
 
       <h2 className="h5 fw-bold text-white mb-3">Brani</h2>
-
-      {album.tracks.length === 0 ? (
-        <p className="text-secondary small mb-0">
-          Nessun brano disponibile per questo album.
-        </p>
-      ) : (
-        <ul className="list-unstyled mb-0 border-top border-secondary">
-          {album.tracks.map((track, index) => {
-            const duration = formatDuration(track.durationSec);
-
-            return (
-              <li
-                key={track.id}
-                className="d-flex align-items-center justify-content-between gap-3 py-2 px-2 border-bottom border-secondary"
-              >
-                <div className="d-flex align-items-center gap-3 min-w-0">
-                  <span
-                    className="text-secondary small text-end flex-shrink-0"
-                    style={{ width: "24px" }}
-                  >
-                    {index + 1}
-                  </span>
-
-                  <div className="min-w-0">
-                    <div className="fw-semibold small text-white text-truncate">
-                      {track.title}
-                    </div>
-                    <div className="text-secondary small text-truncate">
-                      {track.artist}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="d-flex align-items-center gap-3 flex-shrink-0">
-                  {duration && (
-                    <span className="text-secondary small">{duration}</span>
-                  )}
-                  <PlayButton track={track} listTrack={album.tracks} />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <TrackRowList
+        tracks={album.tracks}
+        subtitleMode="artist"
+        emptyMessage="Nessun brano disponibile per questo album."
+      />
     </div>
   );
 }

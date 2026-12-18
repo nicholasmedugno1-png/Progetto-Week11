@@ -13,7 +13,7 @@ export function Sidebar() {
   return (
     <aside className="spotify-sidebar bg-dark border-bottom border-lg-bottom-0 border-lg-end border-secondary px-3 py-2 p-lg-3 flex-shrink-0 d-flex flex-column">
       <div className="d-flex flex-column gap-2 gap-lg-3 flex-grow-1">
-        {/* Riga superiore: order-md-* attivo solo su md */}
+        {/*  order attivo solo su md */}
         <div className="d-flex flex-row flex-lg-column align-items-center align-items-lg-stretch justify-content-between gap-2 gap-lg-3">
           <div className="px-lg-2 d-flex align-items-center gap-2 text-success order-md-1">
             <Spotify size={24} />
@@ -48,7 +48,6 @@ export function Sidebar() {
             </Nav.Link>
           </Nav>
 
-          {/* Su md (768px - 991px) stanno di fianco a Home/Preferiti; su xs sono nascosti qui e vanno accanto alla search */}
           <div className="d-none d-md-flex d-lg-none flex-row align-items-center gap-2 order-md-3 flex-shrink-0">
             <Button
               variant="light"
@@ -95,7 +94,6 @@ export function Sidebar() {
           </Col>
         </Row>
 
-        {/* Blocco in basso visibile solo da lg in su */}
         <div className="d-none d-lg-flex flex-lg-column align-items-lg-start gap-2 mt-lg-auto pt-lg-3">
           <Button
             variant="light"

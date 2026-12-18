@@ -28,7 +28,7 @@ export function PlayButton({
 
   const targetTrack = track ?? currentTrack;
   const isThisTrack = track
-    ? currentTrack?.id === track.id
+    ? String(currentTrack?.id) === String(track.id)
     : Boolean(currentTrack);
   const activePlaying = isThisTrack && isPlaying;
   const hasPreview = Boolean(targetTrack?.previewUrl);
@@ -37,7 +37,7 @@ export function PlayButton({
     if (!targetTrack || !hasPreview) return;
 
     if (track) {
-      if (currentTrack?.id === track.id) {
+      if (String(currentTrack?.id) === String(track.id)) {
         dispatch(togglePlay());
       } else {
         dispatch(playTrack({ track, listTrack }));

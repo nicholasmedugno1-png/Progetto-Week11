@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
-import { BoxArrowUpRight, PersonCircle } from "react-bootstrap-icons";
+import { PersonCircle } from "react-bootstrap-icons";
 import { Link, useSearchParams } from "react-router";
 import { searchTracks } from "../api/musicApi";
 import { TrackList } from "../components/TrackList";
@@ -8,9 +8,16 @@ import type { Track } from "../type/music";
 
 type SearchFilter = "all" | "tracks" | "artists" | "albums";
 
+const FILTER_OPTIONS: { value: SearchFilter; label: string }[] = [
+  { value: "all", label: "Tutti" },
+  { value: "tracks", label: "Brani" },
+  { value: "artists", label: "Artisti" },
+  { value: "albums", label: "Album" },
+];
+
 interface ArtistItem {
+  id?: number;
   name: string;
-  url?: string;
   coverUrl?: string;
 }
 
@@ -19,6 +26,36 @@ interface AlbumItem {
   title: string;
   artist: string;
   coverUrl: string;
+}
+
+function extractUnique<T>(
+  tracks: Track[],
+  getKey: (track: Track) => string,
+  mapItem: (track: Track) => T
+): T[] {
+  const map = new Map<string, T>();
+  for (const track of tracks) {
+    const key = getKey(track);
+    if (key && !map.has(key)) {
+      map.set(key, mapItem(track));
+    }
+  }
+  return Array.from(map.values());
+}
+
+function OptionalLink({
+  to,
+  children,
+}: {
+  to?: string;
+  children: ReactNode;
+}) {
+  if (!to) return <>{children}</>;
+  return (
+    <Link to={to} className="text-decoration-none d-block h-100">
+      {children}
+    </Link>
+  );
 }
 
 export function SearchPage() {
@@ -41,69 +78,46 @@ export function SearchPage() {
     async function load() {
       setLoading(true);
       setFilter("all");
-
       try {
         const tracks = await searchTracks(query);
-        if (!isCancelled) {
-          setResults(tracks);
-        }
+        if (!isCancelled) setResults(tracks);
       } catch {
-        if (!isCancelled) {
-          setResults([]);
-        }
+        if (!isCancelled) setResults([]);
       } finally {
-        if (!isCancelled) {
-          setLoading(false);
-        }
+        if (!isCancelled) setLoading(false);
       }
     }
 
     load();
-
     return () => {
       isCancelled = true;
     };
   }, [query]);
 
-  // Estrae gli artisti unici dai brani trovati
-  const artists = useMemo<ArtistItem[]>(() => {
-    const map = new Map<string, ArtistItem>();
+  const artists = useMemo<ArtistItem[]>(
+    () =>
+      extractUnique(
+        results,
+        (t) => (t.artistId ? String(t.artistId) : t.artist.trim().toLowerCase()),
+        (t) => ({ id: t.artistId, name: t.artist, coverUrl: t.coverUrl })
+      ),
+    [results]
+  );
 
-    for (const track of results) {
-      const key = track.artist.toLowerCase();
-      if (!map.has(key)) {
-        map.set(key, {
-          name: track.artist,
-          url: track.artistUrl,
-          coverUrl: track.coverUrl,
-        });
-      }
-    }
-
-    return Array.from(map.values());
-  }, [results]);
-
-  // Estrae gli album unici dai brani trovati
-  const albums = useMemo<AlbumItem[]>(() => {
-    const map = new Map<string, AlbumItem>();
-
-    for (const track of results) {
-      const key = track.albumId
-        ? String(track.albumId)
-        : track.album.toLowerCase();
-
-      if (!map.has(key)) {
-        map.set(key, {
-          id: track.albumId,
-          title: track.album,
-          artist: track.artist,
-          coverUrl: track.coverUrl,
-        });
-      }
-    }
-
-    return Array.from(map.values());
-  }, [results]);
+  const albums = useMemo<AlbumItem[]>(
+    () =>
+      extractUnique(
+        results,
+        (t) => (t.albumId ? String(t.albumId) : t.album.trim().toLowerCase()),
+        (t) => ({
+          id: t.albumId,
+          title: t.album,
+          artist: t.artist,
+          coverUrl: t.coverUrl,
+        })
+      ),
+    [results]
+  );
 
   if (!query) {
     return (
@@ -113,29 +127,22 @@ export function SearchPage() {
     );
   }
 
-  const FILTER_OPTIONS: { value: SearchFilter; label: string }[] = [
-  { value: "all", label: "Tutti" },
-  { value: "tracks", label: "Brani" },
-  { value: "artists", label: "Artisti" },
-  { value: "albums", label: "Album" },
-];
-
   return (
     <div>
-      {/* Pulsanti filtro stile Spotify */}
+      {/* Pulsanti filtro */}
       <div className="d-flex align-items-center flex-wrap gap-2 mb-4">
-  {FILTER_OPTIONS.map((option) => (
-    <Button
-      key={option.value}
-      size="sm"
-      variant={filter === option.value ? "success" : "outline-secondary"}
-      className="rounded-pill px-3 fw-semibold"
-      onClick={() => setFilter(option.value)}
-    >
-      {option.label}
-    </Button>
-  ))}
-</div>
+        {FILTER_OPTIONS.map((option) => (
+          <Button
+            key={option.value}
+            size="sm"
+            variant={filter === option.value ? "success" : "outline-secondary"}
+            className="rounded-pill px-3 fw-semibold"
+            onClick={() => setFilter(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
 
       {loading && (
         <div className="d-flex align-items-center gap-2 text-secondary py-4">
@@ -150,7 +157,6 @@ export function SearchPage() {
           {(filter === "all" || filter === "artists") && (
             <section className="mb-5">
               <h2 className="h5 fw-bold mb-3 text-white">Artisti</h2>
-
               {artists.length === 0 ? (
                 <p className="text-secondary small mb-0">
                   Nessun artista trovato per &quot;{query}&quot;.
@@ -158,48 +164,42 @@ export function SearchPage() {
               ) : (
                 <Row xs={2} sm={3} md={4} lg={5} className="g-3">
                   {artists.map((artist) => (
-                    <Col key={artist.name}>
-                      <Card
-                        bg="dark"
-                        text="light"
-                        className="h-100 border-0 bg-transparent text-center p-2"
+                    <Col key={artist.id ?? artist.name}>
+                      <OptionalLink
+                        to={artist.id ? `/artist/${artist.id}` : undefined}
                       >
-                        {artist.coverUrl ? (
-                          <Card.Img
-                            src={artist.coverUrl}
-                            alt={artist.name}
-                            className="rounded-circle mx-auto mb-2"
-                            style={{
-                              width: "120px",
-                              height: "120px",
-                              objectFit: "cover",
-                            }}
-                          />
-                        ) : (
-                          <PersonCircle
-                            size={120}
-                            className="text-secondary mx-auto mb-2"
-                          />
-                        )}
-
-                        <Card.Body className="p-0">
-                          <Card.Title className="small fw-semibold mb-1 text-truncate">
-                            {artist.name}
-                          </Card.Title>
-
-                          {artist.url && (
-                            <a
-                              href={artist.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-success small text-decoration-none d-inline-flex align-items-center gap-1"
-                            >
-                              <span>Pagina artista</span>
-                              <BoxArrowUpRight size={11} />
-                            </a>
+                        <Card
+                          bg="dark"
+                          text="light"
+                          className="h-100 border-0 bg-transparent text-center p-2"
+                        >
+                          {artist.coverUrl ? (
+                            <Card.Img
+                              src={artist.coverUrl}
+                              alt={artist.name}
+                              className="rounded-circle mx-auto mb-2"
+                              style={{
+                                width: "120px",
+                                height: "120px",
+                                objectFit: "cover",
+                              }}
+                            />
+                          ) : (
+                            <PersonCircle
+                              size={120}
+                              className="text-secondary mx-auto mb-2"
+                            />
                           )}
-                        </Card.Body>
-                      </Card>
+                          <Card.Body className="p-0">
+                            <Card.Title className="small fw-semibold mb-1 text-truncate text-white">
+                              {artist.name}
+                            </Card.Title>
+                            <Card.Text className="text-secondary small mb-0">
+                              Artista
+                            </Card.Text>
+                          </Card.Body>
+                        </Card>
+                      </OptionalLink>
                     </Col>
                   ))}
                 </Row>
@@ -211,56 +211,44 @@ export function SearchPage() {
           {(filter === "all" || filter === "albums") && (
             <section className="mb-5">
               <h2 className="h5 fw-bold mb-3 text-white">Album</h2>
-
               {albums.length === 0 ? (
                 <p className="text-secondary small mb-0">
                   Nessun album trovato per &quot;{query}&quot;.
                 </p>
               ) : (
                 <Row xs={2} sm={3} md={4} lg={5} className="g-3">
-                  {albums.map((album) => {
-                    const cardContent = (
-                      <Card
-                        bg="dark"
-                        text="light"
-                        className="h-100 border-0 bg-transparent"
+                  {albums.map((album) => (
+                    <Col key={album.id ?? album.title}>
+                      <OptionalLink
+                        to={album.id ? `/album/${album.id}` : undefined}
                       >
-                        <Card.Img
-                          variant="top"
-                          src={album.coverUrl}
-                          alt={album.title}
-                          className="rounded-2 mb-2"
-                          style={{ aspectRatio: "1 / 1", objectFit: "cover" }}
-                        />
-                        <Card.Body className="p-0">
-                          <Card.Title
-                            className="small fw-semibold mb-1 text-truncate text-white"
-                            title={album.title}
-                          >
-                            {album.title}
-                          </Card.Title>
-                          <Card.Text className="text-secondary small mb-0 text-truncate">
-                            {album.artist}
-                          </Card.Text>
-                        </Card.Body>
-                      </Card>
-                    );
-
-                    return (
-                      <Col key={album.id ?? album.title}>
-                        {album.id ? (
-                          <Link
-                            to={`/album/${album.id}`}
-                            className="text-decoration-none d-block h-100"
-                          >
-                            {cardContent}
-                          </Link>
-                        ) : (
-                          cardContent
-                        )}
-                      </Col>
-                    );
-                  })}
+                        <Card
+                          bg="dark"
+                          text="light"
+                          className="h-100 border-0 bg-transparent"
+                        >
+                          <Card.Img
+                            variant="top"
+                            src={album.coverUrl}
+                            alt={album.title}
+                            className="rounded-2 mb-2"
+                            style={{ aspectRatio: "1 / 1", objectFit: "cover" }}
+                          />
+                          <Card.Body className="p-0">
+                            <Card.Title
+                              className="small fw-semibold mb-1 text-truncate text-white"
+                              title={album.title}
+                            >
+                              {album.title}
+                            </Card.Title>
+                            <Card.Text className="text-secondary small mb-0 text-truncate">
+                              {album.artist}
+                            </Card.Text>
+                          </Card.Body>
+                        </Card>
+                      </OptionalLink>
+                    </Col>
+                  ))}
                 </Row>
               )}
             </section>

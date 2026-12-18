@@ -35,12 +35,17 @@ const favoritesSlice = createSlice({
   initialState,
   reducers: {
     toggleFavorite(state, action: PayloadAction<Track>) {
-      const exists = state.items.some((item) => item.id === action.payload.id);
+      const targetId = String(action.payload.id);
+      const exists = state.items.some((item) => String(item.id) === targetId);
+
       if (exists) {
-        state.items = state.items.filter((item) => item.id !== action.payload.id);
+        state.items = state.items.filter(
+          (item) => String(item.id) !== targetId
+        );
       } else {
         state.items.unshift(action.payload);
       }
+
       saveFavoritesToStorage(state.items);
     },
     clearFavorites(state) {

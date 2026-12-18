@@ -36,8 +36,17 @@ export function SingleTrack({ track, listTrack }: SingleTrackProps) {
         </Card.Title>
 
         <div className="d-flex align-items-center justify-content-between gap-2">
-          <Card.Text className="text-secondary small mb-0 text-truncate">
-            {track.artist}
+          <div className="text-secondary small mb-0 text-truncate">
+            {track.artistId ? (
+              <Link
+                to={`/artist/${track.artistId}`}
+                className="text-secondary text-decoration-none"
+              >
+                {track.artist}
+              </Link>
+            ) : (
+              track.artist
+            )}
             {track.albumId && (
               <>
                 {" • "}
@@ -49,7 +58,7 @@ export function SingleTrack({ track, listTrack }: SingleTrackProps) {
                 </Link>
               </>
             )}
-          </Card.Text>
+          </div>
 
           <div className="flex-shrink-0">
             <FavoriteButton track={track} />
