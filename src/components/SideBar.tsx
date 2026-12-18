@@ -1,6 +1,6 @@
 import { Badge, Button, Col, Nav, Row } from "react-bootstrap";
 import { Heart, HouseDoor, Spotify } from "react-bootstrap-icons";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import { SearchBar } from "./SearchBar";
@@ -15,10 +15,13 @@ export function Sidebar() {
       <div className="d-flex flex-column gap-2 gap-lg-3 flex-grow-1">
         {/*  order attivo solo su md */}
         <div className="d-flex flex-row flex-lg-column align-items-center align-items-lg-stretch justify-content-between gap-2 gap-lg-3">
-          <div className="px-lg-2 d-flex align-items-center gap-2 text-success order-md-1">
+          <Link
+            to="/"
+            className="px-lg-2 d-flex align-items-center gap-2 text-success text-decoration-none order-md-1"
+          >
             <Spotify size={24} />
             <span className="fw-bold fs-6 fs-lg-5 text-nowrap">Spotify</span>
-          </div>
+          </Link>
 
           <Nav className="flex-row flex-lg-column gap-1 flex-nowrap order-md-2">
             <Nav.Link

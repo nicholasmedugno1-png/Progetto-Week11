@@ -4,7 +4,6 @@ import { Button } from "react-bootstrap";
 const CATEGORIES = [
   "Tutti",
   "Podcast",
-  "Thriller",
   "Live",
   "Classifiche",
   "Mood",
