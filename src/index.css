@@ -1,0 +1,24 @@
+.spotify-sidebar {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 992px) {
+  .spotify-sidebar {
+    width: 230px;
+    min-height: calc(100vh - 76px);
+    height: auto;
+  }
+}
+
+aside .nav-link.active {
+  background-color: rgba(25, 135, 84, 0.2);
+  color: #20c997 !important;
+  font-weight: 600;
+}
+
+.reset-input::-webkit-search-cancel-button {
+-webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
