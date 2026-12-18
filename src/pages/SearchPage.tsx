@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
-import { PersonCircle } from "react-bootstrap-icons";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Col, Row, Spinner } from "react-bootstrap";
+import { useSearchParams } from "react-router";
 import { searchTracks } from "../api/musicApi";
+import { AlbumCard, type AlbumCardData } from "../components/AlbumCard";
+import { ArtistCard, type ArtistCardData } from "../components/ArtistCard";
 import { TrackList } from "../components/TrackList";
 import type { Track } from "../type/music";
 
@@ -14,19 +15,6 @@ const FILTER_OPTIONS: { value: SearchFilter; label: string }[] = [
   { value: "artists", label: "Artisti" },
   { value: "albums", label: "Album" },
 ];
-
-interface ArtistItem {
-  id?: number;
-  name: string;
-  coverUrl?: string;
-}
-
-interface AlbumItem {
-  id?: number;
-  title: string;
-  artist: string;
-  coverUrl: string;
-}
 
 function extractUnique<T>(
   tracks: Track[],
@@ -41,21 +29,6 @@ function extractUnique<T>(
     }
   }
   return Array.from(map.values());
-}
-
-function OptionalLink({
-  to,
-  children,
-}: {
-  to?: string;
-  children: ReactNode;
-}) {
-  if (!to) return <>{children}</>;
-  return (
-    <Link to={to} className="text-decoration-none d-block h-100">
-      {children}
-    </Link>
-  );
 }
 
 export function SearchPage() {
@@ -94,7 +67,7 @@ export function SearchPage() {
     };
   }, [query]);
 
-  const artists = useMemo<ArtistItem[]>(
+  const artists = useMemo<ArtistCardData[]>(
     () =>
       extractUnique(
         results,
@@ -104,7 +77,7 @@ export function SearchPage() {
     [results]
   );
 
-  const albums = useMemo<AlbumItem[]>(
+  const albums = useMemo<AlbumCardData[]>(
     () =>
       extractUnique(
         results,
@@ -129,7 +102,6 @@ export function SearchPage() {
 
   return (
     <div>
-      {/* Pulsanti filtro */}
       <div className="d-flex align-items-center flex-wrap gap-2 mb-4">
         {FILTER_OPTIONS.map((option) => (
           <Button
@@ -153,7 +125,6 @@ export function SearchPage() {
 
       {!loading && (
         <>
-          {/* Sezione Artisti */}
           {(filter === "all" || filter === "artists") && (
             <section className="mb-5">
               <h2 className="h5 fw-bold mb-3 text-white">Artisti</h2>
@@ -165,41 +136,7 @@ export function SearchPage() {
                 <Row xs={2} sm={3} md={4} lg={5} className="g-3">
                   {artists.map((artist) => (
                     <Col key={artist.id ?? artist.name}>
-                      <OptionalLink
-                        to={artist.id ? `/artist/${artist.id}` : undefined}
-                      >
-                        <Card
-                          bg="dark"
-                          text="light"
-                          className="h-100 border-0 bg-transparent text-center p-2"
-                        >
-                          {artist.coverUrl ? (
-                            <Card.Img
-                              src={artist.coverUrl}
-                              alt={artist.name}
-                              className="rounded-circle mx-auto mb-2"
-                              style={{
-                                width: "120px",
-                                height: "120px",
-                                objectFit: "cover",
-                              }}
-                            />
-                          ) : (
-                            <PersonCircle
-                              size={120}
-                              className="text-secondary mx-auto mb-2"
-                            />
-                          )}
-                          <Card.Body className="p-0">
-                            <Card.Title className="small fw-semibold mb-1 text-truncate text-white">
-                              {artist.name}
-                            </Card.Title>
-                            <Card.Text className="text-secondary small mb-0">
-                              Artista
-                            </Card.Text>
-                          </Card.Body>
-                        </Card>
-                      </OptionalLink>
+                      <ArtistCard artist={artist} />
                     </Col>
                   ))}
                 </Row>
@@ -207,7 +144,6 @@ export function SearchPage() {
             </section>
           )}
 
-          {/* Sezione Album */}
           {(filter === "all" || filter === "albums") && (
             <section className="mb-5">
               <h2 className="h5 fw-bold mb-3 text-white">Album</h2>
@@ -219,34 +155,7 @@ export function SearchPage() {
                 <Row xs={2} sm={3} md={4} lg={5} className="g-3">
                   {albums.map((album) => (
                     <Col key={album.id ?? album.title}>
-                      <OptionalLink
-                        to={album.id ? `/album/${album.id}` : undefined}
-                      >
-                        <Card
-                          bg="dark"
-                          text="light"
-                          className="h-100 border-0 bg-transparent"
-                        >
-                          <Card.Img
-                            variant="top"
-                            src={album.coverUrl}
-                            alt={album.title}
-                            className="rounded-2 mb-2"
-                            style={{ aspectRatio: "1 / 1", objectFit: "cover" }}
-                          />
-                          <Card.Body className="p-0">
-                            <Card.Title
-                              className="small fw-semibold mb-1 text-truncate text-white"
-                              title={album.title}
-                            >
-                              {album.title}
-                            </Card.Title>
-                            <Card.Text className="text-secondary small mb-0 text-truncate">
-                              {album.artist}
-                            </Card.Text>
-                          </Card.Body>
-                        </Card>
-                      </OptionalLink>
+                      <AlbumCard album={album} />
                     </Col>
                   ))}
                 </Row>
@@ -254,7 +163,6 @@ export function SearchPage() {
             </section>
           )}
 
-          {/* Sezione Brani */}
           {(filter === "all" || filter === "tracks") && (
             <TrackList
               title={`Brani per "${query}"`}
